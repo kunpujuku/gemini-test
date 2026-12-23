@@ -1,1 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>薫風塾｜ミルトン『失楽園』AI精読リーダー</title>
+<style>
+  :root {
+    --bg: #f7f4eb;
+    --text: #26221e;
+    --accent: #2b4c7e;
+    --gold: #b08d57;
+    --border: #dcd5c7;
+    --panel-bg: #ffffff;
+  }
+  body {
+    font-family: "Georgia", "游明朝", "Yu Mincho", serif;
+    background-color: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 0;
+    line-height: 1.85;
+    padding-bottom: 140px;
+  }
+  header {
+    background: #1f1c19;
+    color: #f4f1ea;
+    padding: 14px 16px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 2px solid var(--gold);
+  }
+  header h1 { margin: 0; font-size: 1.05rem; letter-spacing: 0.08em; }
+  header p { margin: 3px 0 0; font-size: 0.72rem; color: #c4bdb2; }
 
+  .toolbar {
+    background: #ebe5d8;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.85rem;
+  }
+  .toolbar-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .toolbar-row:last-child { margin-bottom: 0; }
+  input[type="password"], select {
+    padding: 7px 10px;
+    border: 1px solid #bbb;
+    border-radius: 5px;
+    font-size: 0.85rem;
+    background: #fff;
+  }
+  input[type="password"] { flex: 1; min-width: 140px; }
+  select { flex: 1; }
+  
+  button.btn {
+    padding: 7px 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    font-weight: bold;
+    color: #fff;
+    background: var(--accent);
+  }
+  button.btn-sub { background: #5c544b; }
+  button.btn-gold { background: var(--gold); }
+
+  main { max-width: 680px; margin: 0 auto; padding: 18px 14px; }
+  .book-title {
+    font-size: 1.35rem;
+    text-align: center;
+    border-bottom: 1px solid var(--gold);
+    padding-bottom: 8px;
+    margin-bottom: 20px;
+    letter-spacing: 0.1em;
+  }
+  .poem-line {
+    display: flex;
+    padding: 6px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+    position: relative;
+  }
+  .poem-line:hover, .poem-line.active { background-color: #e6decb; }
+  .poem-line.bookmarked { border-left: 4px solid var(--gold); background-color: #f0e9d8; }
+  .line-num {
+    width: 38px;
+    flex-shrink: 0;
+    color: #8c8275;
+    font-size: 0.78rem;
+    font-family: sans-serif;
+    user-select: none;
+    padding-top: 4px;
+  }
+  .line-text { font-size: 1.05rem; }
+
+  /* ドロワー共通（AI解説・単語帳） */
+  .drawer {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--panel-bg);
+    border-top: 3px solid var(--accent);
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.2);
+    max-height: 78vh;
+    display: none;
+    flex-direction: column;
+    z-index: 200;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+  }
+  .drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 16px;
+    background: #f2f4f8;
+    border-bottom: 1px solid #ddd;
+  }
+  .drawer-header span { font-weight: bold; font-size: 0.9rem; color: var(--accent); }
+  .close-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #555; }
+  .drawer-body { padding: 16px; overflow-y: auto; font-size: 0.92rem; line-height: 1.65; }
+
+  .selected-quote {
+    background: #f9f7f2;
+    border-left: 3px solid var(--gold);
+    padding: 8px 12px;
+    font-family: "Georgia", serif;
+    font-style: italic;
+    margin-bottom: 12px;
+  }
+  .action-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .ai-response { white-space: pre-wrap; margin-bottom: 14px; }
+  .followup-box { display: flex; gap: 8px; border-top: 1px solid #eee; padding-top: 12px; }
+  .followup-box input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+  
+  .vocab-item {
+    border: 1px solid #e0dcd3;
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 10px;
+    background: #fcfbf9;
+  }
+  .vocab-item-head { font-weight: bold; color: var(--accent); font-size: 0.85rem; margin-bottom: 4px; }
+  .vocab-item-quote { font-family: "Georgia", serif; font-style: italic; font-size: 0.9rem; margin-bottom: 6px; }
+  .vocab-item-note { font-size: 0.85rem; white-space: pre-wrap; color: #333; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>薫風塾｜Paradise Lost AI精読</h1>
+  <p>John Milton 『失楽園』原書リーダー</p>
+</header>
+
+<div class="toolbar">
+  <div class="toolbar-row">
+    <input type="password" id="api-key-input" placeholder="Gemini APIキー (AIzaSy...)">
+    <button class="btn" onclick="saveApiKey()">キー保存</button>
+  </div>
+  <div class="toolbar-row">
+    <select id="book-select" onchange="changeBook()"></select>
+  </div>
+  <div class="toolbar-row">
+    <button class="btn btn-gold" onclick="jumpToBookmark()">🔖 しおりへ移動</button>
+    <button class="btn btn-sub" onclick="openVocabDrawer()">📒 学習ノート一覧 (<span id="vocab-count">0</span>)</button>
+  </div>
+</div>
+
+<main id="reader-container"></main>
+
+<!-- AI解説ドロワー -->
+<div id="ai-drawer" class="drawer">
+  <div class="drawer-header">
+    <span id="drawer-title">AI 精読ガイド</span>
+    <button class="close-btn" onclick="closeDrawers()">×</button>
+  </div>
+  <div class="drawer-body">
+    <div class="selected-quote" id="selected-quote"></div>
+    <div class="action-bar">
+      <button class="btn btn-gold" onclick="setBookmark()">🔖 ここにしおりを挟む</button>
+      <button class="btn btn-sub" onclick="saveToVocab()">📒 ノートに保存</button>
+      <a id="bsky-link" class="btn" style="background:#0085ff; text-decoration:none;" href="#" target="_blank" rel="noopener">🦋 Bluesky投稿</a>
+    </div>
+    <div class="ai-response" id="ai-response"></div>
+    <div class="followup-box">
+      <input type="text" id="custom-question" placeholder="単語や構文についてさらに質問...">
+      <button class="btn" onclick="askCustomQuestion()">質問</button>
+    </div>
+  </div>
+</div>
+
+<!-- 学習ノート・単語帳ドロワー -->
+<div id="vocab-drawer" class="drawer">
+  <div class="drawer-header">
+    <span>📒 薫風塾 学習ノート・単語帳</span>
+    <button class="close-btn" onclick="closeDrawers()">×</button>
+  </div>
+  <div class="drawer-body" id="vocab-list"></div>
+</div>
+
+<!-- 外部データファイル（build_data.pyで生成した場合に自動で読み込まれます） -->
+<script src="paradise_lost_full.js" onerror="console.log('内蔵データを使用します')"></script>
+
+<script>
+// 初期内蔵データ（paradise_lost_full.js が無い場合でもすぐ動きます）
+const defaultData = {
+  "Book I": [
+    "Of Man's first disobedience, and the fruit",
+    "Of that forbidden tree whose mortal taste",
+    "Brought death into the World, and all our woe,",
+    "With loss of Eden, till one greater Man",
+    "Restore us, and regain the blissful seat,",
+    "Sing, Heavenly Muse, that, on the secret top",
+    "Of Oreb, or of Sinai, didst inspire",
+    "That shepherd who first taught the chosen seed",
+    "In the beginning how the heavens and earth",
+    "Rose out of Chaos: or, if Sion hill",
+    "Delight thee more, and Siloa's brook that flowed",
+    "Fast by the oracle of God, I thence",
+    "Invoke thy aid to my adventurous song,",
+    "That with no middle flight intends to soar",
+    "Above the Aonian mount, while it pursues",
+    "Things unattempted yet in prose or rhyme.",
+    "And chiefly Thou, O Spirit, that dost prefer",
+    "Before all temples the upright heart and pure,",
+    "Instruct me, for Thou know'st; Thou from the first",
+    "Wast present, and, with mighty wings outspread,",
+    "Dove-like sat'st brooding on the vast Abyss,",
+    "And mad'st it pregnant: what in me is dark",
+    "Illumine, what is low raise and support;",
+    "That, to the highth of this great argument,",
+    "I may assert Eternal Providence,",
+    "And justify the ways of God to men."
+  ]
+};
+
+const bookData = (typeof FULL_PARADISE_LOST !== 'undefined') ? FULL_PARADISE_LOST : defaultData;
+let currentBook = Object.keys(bookData)[0];
+let currentLineIndex = 0;
+
+window.onload = () => {
+  const savedKey = localStorage.getItem("kunpujuku_gemini_key");
+  if (savedKey) document.getElementById("api-key-input").value = savedKey;
+
+  const select = document.getElementById("book-select");
+  Object.keys(bookData).forEach(bookName => {
+    const opt = document.createElement("option");
+    opt.value = bookName;
+    opt.innerText = `${bookName}（全${bookData[bookName].length}行）`;
+    select.appendChild(opt);
+  });
+
+  updateVocabCount();
+  renderBook();
+};
+
+function saveApiKey() {
+  const key = document.getElementById("api-key-input").value.trim();
+  if (!key) return alert("APIキーを入力してください。");
+  localStorage.setItem("kunpujuku_gemini_key", key);
+  alert("APIキーを保存しました！");
+}
+
+function changeBook() {
+  currentBook = document.getElementById("book-select").value;
+  renderBook();
+}
+
+function renderBook() {
+  const lines = bookData[currentBook];
+  const bookmark = JSON.parse(localStorage.getItem("kunpujuku_bookmark") || "null");
+  const container = document.getElementById("reader-container");
+
+  let html = `<h2 class="book-title">${currentBook}</h2>`;
+  lines.forEach((text, idx) => {
+    const isBookmarked = (bookmark && bookmark.book === currentBook && bookmark.line === idx) ? "bookmarked" : "";
+    html += `
+      <div class="poem-line ${isBookmarked}" id="line-${idx}" onclick="selectLine(${idx})">
+        <div class="line-num">${idx + 1}</div>
+        <div class="line-text">${text}</div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+function selectLine(idx) {
+  document.querySelectorAll(".poem-line").forEach(el => el.classList.remove("active"));
+  document.getElementById(`line-${idx}`).classList.add("active");
+
+  currentLineIndex = idx;
+  const lines = bookData[currentBook];
+  const targetLine = lines[idx];
+  const context = lines.slice(Math.max(0, idx - 2), Math.min(lines.length, idx + 3)).join("\n");
+
+  document.getElementById("drawer-title").innerText = `${currentBook} - 第${idx + 1}行`;
+  document.getElementById("selected-quote").innerText = targetLine;
