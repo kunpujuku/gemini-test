@@ -103,7 +103,6 @@
   }
   .line-text { font-size: 1.05rem; }
 
-  /* ドロワー共通（AI解説・単語帳） */
   .drawer {
     position: fixed;
     bottom: 0; left: 0; right: 0;
@@ -176,7 +175,6 @@
 
 <main id="reader-container"></main>
 
-<!-- AI解説ドロワー -->
 <div id="ai-drawer" class="drawer">
   <div class="drawer-header">
     <span id="drawer-title">AI 精読ガイド</span>
@@ -197,7 +195,6 @@
   </div>
 </div>
 
-<!-- 学習ノート・単語帳ドロワー -->
 <div id="vocab-drawer" class="drawer">
   <div class="drawer-header">
     <span>📒 薫風塾 学習ノート・単語帳</span>
@@ -206,11 +203,9 @@
   <div class="drawer-body" id="vocab-list"></div>
 </div>
 
-<!-- 外部データファイル（build_data.pyで生成した場合に自動で読み込まれます） -->
 <script src="paradise_lost_full.js" onerror="console.log('内蔵データを使用します')"></script>
 
 <script>
-// 初期内蔵データ（paradise_lost_full.js が無い場合でもすぐ動きます）
 const defaultData = {
   "Book I": [
     "Of Man's first disobedience, and the fruit",
@@ -303,3 +298,6 @@ function selectLine(idx) {
 
   document.getElementById("drawer-title").innerText = `${currentBook} - 第${idx + 1}行`;
   document.getElementById("selected-quote").innerText = targetLine;
+  document.getElementById("vocab-drawer").style.display = "none";
+  document.getElementById("ai-drawer").style.display = "flex";
+
