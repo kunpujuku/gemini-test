@@ -18,18 +18,33 @@ jobs:
           url = "https://gutenberg.org"
           req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
           text = urllib.request.urlopen(req).read().decode("utf-8-sig")
+          start_idx = text.find("*** START OF THE PROJECT GUTENBERG EBOOK")
+          if start_idx != -1:
+              text = text[start_idx:]
+          end_idx = text.find("*** END OF THE PROJECT GUTENBERG EBOOK")
+          if end_idx != -1:
+              text = text[:end_idx]
           books = {}
-          splits = re.compile(r"^(BOOK [IVX]+)\s*$", re.MULTILINE).split(text)
+          splits = re.compile(r"^\s*(BOOK [IVX]+)\.?\s*$", re.MULTILINE).split(text)
           for i in range(1, len(splits), 2):
-              title = splits[i].strip().title().replace("Iii", "III").replace("Ii", "II").replace("Iv", "IV").replace("Vi", "VI").replace("Ix", "IX").replace("Xi", "XI")
-              content = splits[i+1].split("*** END OF THE PROJECT GUTENBERG EBOOK")[0]
+              raw_title = splits[i].strip()
+              roman = raw_title.split()[1]
+              title = f"Book {roman}"
+              content = splits[i+1]
               lines = [l.strip() for l in content.splitlines() if l.strip()]
-              poem, started = [], False
+              poem, in_arg = [], False
               for l in lines:
-                  if l.upper().startswith("THE ARGUMENT"): started = False; continue
-                  if not started and len(l.split()) >= 4 and not l.isupper(): started = True
-                  if started: poem.append(l)
-              books[title] = poem
+                  if l.upper().startswith("THE ARGUMENT"):
+                      in_arg = True
+                      continue
+                  if in_arg:
+                      if l.endswith(".") and len(l.split()) < 10:
+                          in_arg = False
+                      continue
+                  if len(l.split()) >= 3:
+                      poem.append(l)
+              if len(poem) > 10:
+                  books[title] = poem
           with open("paradise_lost_full.js", "w", encoding="utf-8") as f:
               f.write("const FULL_PARADISE_LOST = " + json.dumps(books, ensure_ascii=False) + ";\n")
           '
@@ -38,5 +53,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add paradise_lost_full.js
-          git commit -m "Add full 12 books data" || exit 0
+          git commit -m "Fix full 12 books data" || exit 0
           git push
