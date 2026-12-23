@@ -1,0 +1,1 @@
+const FULL_PARADISE_LOST = {};
