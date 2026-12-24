@@ -22,15 +22,16 @@ jobs:
           end_idx = text.find("*** END OF")
           if end_idx != -1:
               text = text[:end_idx]
-          start_poem = text.find("first disobedience")
-          if start_poem != -1:
-              b1 = text.rfind("BOOK I", 0, start_poem)
-              if b1 != -1:
-                  text = text[b1:]
-          splits = re.split(r"(?m)^\s*(BOOK\s+[IVXLCDM]+)\b.*$", text)
+          m_start = re.search(r"first\s+disobedience", text, re.IGNORECASE)
+          if m_start:
+              b1 = list(re.finditer(r"(?im)^\s*BOOK\s+(?:I|1)\b", text[:m_start.start()]))
+              if b1:
+                  text = text[b1[-1].start():]
+          splits = re.split(r"(?im)^\s*(BOOK\s+(?:[IVXLCDM]+|\d+))\b.*$", text)
           books = {}
           for i in range(1, len(splits), 2):
-              title = "Book " + splits[i].strip().split()[1]
+              num = splits[i].strip().split()[-1].upper()
+              title = "Book " + num
               lines = [l.strip() for l in splits[i+1].splitlines() if l.strip()]
               if len(lines) > 50:
                   books[title] = lines
@@ -42,5 +43,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add paradise_lost_full.js
-          git commit -m "Extract all 12 books reliably" || exit 0
+          git commit -m "Fix case-insensitive Book split" || exit 0
           git push
