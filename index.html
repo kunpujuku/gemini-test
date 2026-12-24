@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>薫風塾｜ミルトン『失楽園』AI精読リーダー</title>
+<script src="https://jsdelivr.net"></script>
 <style>
   :root { --bg: #f7f4eb; --text: #26221e; --accent: #2b4c7e; --gold: #b08d57; --border: #dcd5c7; }
   body { font-family: "Georgia", "游明朝", serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 140px; line-height: 1.85; }
@@ -14,9 +15,10 @@
   .toolbar-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
   .toolbar-row:last-child { margin-bottom: 0; }
   input[type="password"], select { padding: 7px 10px; border: 1px solid #bbb; border-radius: 5px; font-size: 0.85rem; background: #fff; flex: 1; }
-  button.btn { padding: 7px 12px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.82rem; font-weight: bold; color: #fff; background: var(--accent); }
-  button.btn-sub { background: #5c544b; }
-  button.btn-gold { background: var(--gold); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; padding: 7px 12px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.82rem; font-weight: bold; color: #fff; background: var(--accent); text-decoration: none; line-height: 1.2; }
+  .btn-sub { background: #5c544b; }
+  .btn-gold { background: var(--gold); }
+  .btn-bsky { background: #0085ff; }
   main { max-width: 680px; margin: 0 auto; padding: 18px 14px; }
   .book-title { font-size: 1.35rem; text-align: center; border-bottom: 1px solid var(--gold); padding-bottom: 8px; margin-bottom: 20px; }
   .poem-line { display: flex; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
@@ -31,7 +33,16 @@
   .drawer-body { padding: 16px; overflow-y: auto; font-size: 0.92rem; line-height: 1.65; }
   .selected-quote { background: #f9f7f2; border-left: 3px solid var(--gold); padding: 8px 12px; font-family: "Georgia", serif; font-style: italic; margin-bottom: 12px; }
   .action-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-  .ai-response { white-space: pre-wrap; margin-bottom: 14px; }
+  
+  /* Markdown変換後のAI解説エリア用スタイル */
+  .ai-response { margin-bottom: 14px; color: #26221e; }
+  .ai-response h1, .ai-response h2, .ai-response h3 { font-size: 1.02rem; color: var(--accent); border-bottom: 1px solid #e0dcd3; padding-bottom: 4px; margin: 1.2em 0 0.6em; }
+  .ai-response p { margin: 0 0 0.8em; }
+  .ai-response ul, .ai-response ol { padding-left: 1.3em; margin: 0 0 0.8em; }
+  .ai-response li { margin-bottom: 0.35em; }
+  .ai-response strong { color: #1a1a1a; background: linear-gradient(transparent 65%, #f5ebd6 65%); }
+  .ai-response hr { border: none; border-top: 1px dashed #ccc; margin: 1em 0; }
+
   .followup-box { display: flex; gap: 8px; border-top: 1px solid #eee; padding-top: 12px; }
   .followup-box input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
   .vocab-item { border: 1px solid #e0dcd3; border-radius: 6px; padding: 10px; margin-bottom: 10px; background: #fcfbf9; }
@@ -69,7 +80,7 @@
     <div class="action-bar">
       <button class="btn btn-gold" onclick="setBookmark()">🔖 ここにしおりを挟む</button>
       <button class="btn btn-sub" onclick="saveToVocab()">📒 ノートに保存</button>
-      <a id="bsky-link" class="btn" style="background:#0085ff; text-decoration:none;" href="#" target="_blank" rel="noopener">🦋 Bluesky投稿</a>
+      <a id="bsky-link" class="btn btn-bsky" href="#" target="_blank" rel="noopener">🦋 Bluesky投稿</a>
     </div>
     <div class="ai-response" id="ai-response"></div>
     <div class="followup-box">
@@ -86,7 +97,6 @@
   <div class="drawer-body" id="vocab-list"></div>
 </div>
 <script src="paradise_lost_full.js?v=5" onerror="console.log('fallback')"></script>
-
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
