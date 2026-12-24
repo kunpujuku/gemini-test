@@ -71,7 +71,55 @@ function renderBook() {
   container.innerHTML = html;
 }
 
-function selectLine(idx) {
+// 外部ライブラリ不要の安全Markdown変換関数
+function formatMarkdown(text) {
+  return text
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/^### (.*$)/gm, "<h3>$1</h3>")
+    .replace(/^## (.*$)/gm, "<h3>$1</h3>")
+    .replace(/^---$/gm, "<hr>")
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.*?)\*/g, "<em>$1</em>")
+    .replace(/^\* (.*$)/gm, "・$1")
+    .replace(/\n/g, "<br>");
+}
+
+function getCacheKey(book, idx) {
+  return book + "::" + idx;
+}
+
+function getCacheStore() {
+  try {
+    return JSON.parse(localStorage.getItem("kunpujuku_ai_cache") || "{}");
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveToCache(book, idx, text) {
+  const store = getCacheStore();
+  const key = getCacheKey(book, idx);
+  delete store[key];
+  store[key] = text;
+  const keys = Object.keys(store);
+  if (keys.length > 100) {
+    delete store[keys[0]];
+  }
+  try {
+    localStorage.setItem("kunpujuku_ai_cache", JSON.stringify(store));
+  } catch (e) {}
+}
+
+function renderAiResponse(rawText, isCached) {
+  const resDiv = document.getElementById("ai-response");
+  const htmlContent = formatMarkdown(rawText);
+  const badgeHtml = isCached
+    ? '<div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem; color:#666; background:#f4f1ea; padding:4px 8px; border-radius:4px; margin-bottom:10px;"><span>⚡ 保存済みの解説を表示中（通信ゼロ）</span><button onclick="selectLine(' + currentLineIndex + ', true)" style="background:none; border:1px solid #b08d57; color:#8c6d3f; border-radius:4px; padding:2px 6px; font-size:0.72rem; cursor:pointer;">🔄 再生成</button></div>'
+    : "";
+  resDiv.innerHTML = badgeHtml + htmlContent;
+}
+
+function selectLine(idx, forceRefresh) {
   document.querySelectorAll(".poem-line").forEach(function(el) { el.classList.remove("active"); });
   document.getElementById("line-" + idx).classList.add("active");
   currentLineIndex = idx;
@@ -82,12 +130,23 @@ function selectLine(idx) {
   document.getElementById("selected-quote").innerText = targetLine;
   document.getElementById("vocab-drawer").style.display = "none";
   document.getElementById("ai-drawer").style.display = "flex";
+
   const proto = "https" + String.fromCharCode(58, 47, 47);
   const bskyHost = "bsky" + String.fromCharCode(46) + "app";
   const shareText = encodeURIComponent('"' + targetLine + '"\n― Milton, Paradise Lost (' + currentBook + ', Line ' + (idx + 1) + ')\n#薫風塾 #失楽園');
   document.getElementById("bsky-link").href = proto + bskyHost + "/intent/compose?text=" + shareText;
+
+  if (!forceRefresh) {
+    const store = getCacheStore();
+    const cachedText = store[getCacheKey(currentBook, idx)];
+    if (cachedText) {
+      renderAiResponse(cachedText, true);
+      return;
+    }
+  }
+
   const prompt = "あなたは英文学の専門講師です。ミルトン『失楽園』" + currentBook + " 第" + (idx + 1) + "行目を日本の学習者向けに解説してください。挨拶などの前置きは省き、すぐ本題から書いてください。\n【対象行】" + targetLine + "\n【前後文脈】\n" + context + "\n\n以下の3点を簡潔にまとめてください：\n1.【日本語訳】自然な訳と構文のポイント\n2.【重要語彙・古語】押さえるべき単語の意味\n3.【神話・聖書の背景】固有名詞や隠喩の解説";
-  callGemini(prompt);
+  callGemini(prompt, { book: currentBook, idx: idx });
 }
 
 function askCustomQuestion() {
@@ -95,10 +154,10 @@ function askCustomQuestion() {
   if (!q) return;
   const targetLine = bookData[currentBook].at(currentLineIndex);
   document.getElementById("custom-question").value = "";
-  callGemini("『失楽園』" + currentBook + " 第" + (currentLineIndex + 1) + "行「" + targetLine + "」についての質問です。前置きは省き簡潔に答えてください：\n" + q);
+  callGemini("『失楽園』" + currentBook + " 第" + (currentLineIndex + 1) + "行「" + targetLine + "」についての質問です。前置きは省き簡潔に答えてください：\n" + q, null);
 }
 
-async function callGemini(promptText) {
+async function callGemini(promptText, cacheTarget) {
   const apiKey = localStorage.getItem("kunpujuku_gemini_key");
   const resDiv = document.getElementById("ai-response");
   if (!apiKey) {
@@ -122,11 +181,10 @@ async function callGemini(promptText) {
       return;
     }
     const rawText = data.candidates.at(0).content.parts.at(0).text;
-    if (typeof marked !== "undefined") {
-      resDiv.innerHTML = marked.parse(rawText);
-    } else {
-      resDiv.innerText = rawText;
+    if (cacheTarget) {
+      saveToCache(cacheTarget.book, cacheTarget.idx, rawText);
     }
+    renderAiResponse(rawText, false);
   } catch (e) {
     resDiv.innerText = "通信エラーが発生しました。ネットワークやAPIキーを確認してください。";
   }
@@ -155,7 +213,7 @@ function getSavedList() {
 
 function saveToVocab() {
   const resDiv = document.getElementById("ai-response");
-  const note = resDiv.innerText;
+  const note = resDiv.innerText.replace("⚡ 保存済みの解説を表示中（通信ゼロ）🔄 再生成", "").trim();
   if (!note || note.includes("読み解いています") || note.includes("⚠️")) return alert("AIの解説が表示されてから保存してください。");
   const list = getSavedList();
   list.unshift({ id: Date.now(), ref: currentBook + " - Line " + (currentLineIndex + 1), quote: bookData[currentBook].at(currentLineIndex), note: note });
