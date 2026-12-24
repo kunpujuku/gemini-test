@@ -86,7 +86,7 @@ function selectLine(idx) {
   const bskyHost = "bsky" + String.fromCharCode(46) + "app";
   const shareText = encodeURIComponent('"' + targetLine + '"\n― Milton, Paradise Lost (' + currentBook + ', Line ' + (idx + 1) + ')\n#薫風塾 #失楽園');
   document.getElementById("bsky-link").href = proto + bskyHost + "/intent/compose?text=" + shareText;
-  const prompt = "あなたは英文学の専門講師です。ミルトン『失楽園』" + currentBook + " 第" + (idx + 1) + "行目を日本の学習者向けに解説してください。\n【対象行】" + targetLine + "\n【前後文脈】\n" + context + "\n\n以下の3点を簡潔にまとめてください：\n1.【日本語訳】自然な訳と構文のポイント\n2.【重要語彙・古語】押さえるべき単語の意味\n3.【神話・聖書の背景】固有名詞や隠喩の解説";
+  const prompt = "あなたは英文学の専門講師です。ミルトン『失楽園』" + currentBook + " 第" + (idx + 1) + "行目を日本の学習者向けに解説してください。挨拶などの前置きは省き、すぐ本題から書いてください。\n【対象行】" + targetLine + "\n【前後文脈】\n" + context + "\n\n以下の3点を簡潔にまとめてください：\n1.【日本語訳】自然な訳と構文のポイント\n2.【重要語彙・古語】押さえるべき単語の意味\n3.【神話・聖書の背景】固有名詞や隠喩の解説";
   callGemini(prompt);
 }
 
@@ -95,7 +95,7 @@ function askCustomQuestion() {
   if (!q) return;
   const targetLine = bookData[currentBook].at(currentLineIndex);
   document.getElementById("custom-question").value = "";
-  callGemini("『失楽園』" + currentBook + " 第" + (currentLineIndex + 1) + "行「" + targetLine + "」についての質問です：\n" + q);
+  callGemini("『失楽園』" + currentBook + " 第" + (currentLineIndex + 1) + "行「" + targetLine + "」についての質問です。前置きは省き簡潔に答えてください：\n" + q);
 }
 
 async function callGemini(promptText) {
@@ -121,7 +121,12 @@ async function callGemini(promptText) {
       resDiv.innerText = "エラー: " + data.error.message;
       return;
     }
-    resDiv.innerText = data.candidates.at(0).content.parts.at(0).text;
+    const rawText = data.candidates.at(0).content.parts.at(0).text;
+    if (typeof marked !== "undefined") {
+      resDiv.innerHTML = marked.parse(rawText);
+    } else {
+      resDiv.innerText = rawText;
+    }
   } catch (e) {
     resDiv.innerText = "通信エラーが発生しました。ネットワークやAPIキーを確認してください。";
   }
@@ -149,7 +154,8 @@ function getSavedList() {
 }
 
 function saveToVocab() {
-  const note = document.getElementById("ai-response").innerText;
+  const resDiv = document.getElementById("ai-response");
+  const note = resDiv.innerText;
   if (!note || note.includes("読み解いています") || note.includes("⚠️")) return alert("AIの解説が表示されてから保存してください。");
   const list = getSavedList();
   list.unshift({ id: Date.now(), ref: currentBook + " - Line " + (currentLineIndex + 1), quote: bookData[currentBook].at(currentLineIndex), note: note });
