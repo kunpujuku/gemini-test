@@ -203,11 +203,11 @@
   <div class="drawer-body" id="vocab-list"></div>
 </div>
 
-<script src="paradise_lost_full.js" onerror="console.log('内蔵データを使用します')"></script>
+<script src="paradise_lost_full.js" onerror="console.log('内蔵データを使用')"></script>
 
 <script>
 const defaultData = {
-  "Book I": [
+  "Book I (抜粋)": [
     "Of Man's first disobedience, and the fruit",
     "Of that forbidden tree whose mortal taste",
     "Brought death into the World, and all our woe,",
@@ -237,7 +237,8 @@ const defaultData = {
   ]
 };
 
-const bookData = (typeof FULL_PARADISE_LOST !== 'undefined') ? FULL_PARADISE_LOST : defaultData;
+const hasFullData = (typeof FULL_PARADISE_LOST !== 'undefined' && FULL_PARADISE_LOST && Object.keys(FULL_PARADISE_LOST).length > 0);
+const bookData = hasFullData ? FULL_PARADISE_LOST : defaultData;
 let currentBook = Object.keys(bookData)[0];
 let currentLineIndex = 0;
 
@@ -299,5 +300,3 @@ function selectLine(idx) {
   document.getElementById("drawer-title").innerText = `${currentBook} - 第${idx + 1}行`;
   document.getElementById("selected-quote").innerText = targetLine;
   document.getElementById("vocab-drawer").style.display = "none";
-  document.getElementById("ai-drawer").style.display = "flex";
-
