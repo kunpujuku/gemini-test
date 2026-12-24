@@ -22,28 +22,18 @@ jobs:
           end_idx = text.find("*** END OF")
           if end_idx != -1:
               text = text[:end_idx]
-          first_line = text.find("Of Man\x27s first disobedience")
-          if first_line != -1:
-              book1_pos = text.rfind("BOOK I", 0, first_line)
-              if book1_pos != -1:
-                  text = text[book1_pos:]
-          splits = re.split(r"(?m)^\s*(BOOK\s+[IVX]+)\.?\s*$", text)
+          start_poem = text.find("first disobedience")
+          if start_poem != -1:
+              b1 = text.rfind("BOOK I", 0, start_poem)
+              if b1 != -1:
+                  text = text[b1:]
+          splits = re.split(r"(?m)^\s*(BOOK\s+[IVXLCDM]+)\b.*$", text)
           books = {}
           for i in range(1, len(splits), 2):
               title = "Book " + splits[i].strip().split()[1]
-              paras = [p.strip() for p in splits[i+1].strip().split("\n\n") if p.strip()]
-              poem, skip = [], False
-              for p in paras:
-                  if p.upper().startswith("THE ARGUMENT"):
-                      skip = True
-                      continue
-                  if skip:
-                      skip = False
-                      continue
-                  for line in p.splitlines():
-                      if line.strip():
-                          poem.append(line.strip())
-              books[title] = poem
+              lines = [l.strip() for l in splits[i+1].splitlines() if l.strip()]
+              if len(lines) > 50:
+                  books[title] = lines
           with open("paradise_lost_full.js", "w", encoding="utf-8") as f:
               f.write("const FULL_PARADISE_LOST = " + json.dumps(books, ensure_ascii=False) + ";\n")
           '
@@ -52,5 +42,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add paradise_lost_full.js
-          git commit -m "Extract 12 books from Book I start" || exit 0
+          git commit -m "Extract all 12 books reliably" || exit 0
           git push
