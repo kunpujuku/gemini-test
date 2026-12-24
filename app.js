@@ -51,7 +51,18 @@ function saveApiKey() {
   const key = document.getElementById("api-key-input").value.trim();
   if (!key) return alert("APIキーを入力してください。");
   localStorage.setItem("kunpujuku_gemini_key", key);
-  alert("APIキーを保存しました！");
+  alert("APIキーをこの端末に保存しました！");
+}
+
+function clearApiKey() {
+  if (!localStorage.getItem("kunpujuku_gemini_key") && !document.getElementById("api-key-input").value) {
+    return alert("保存されているAPIキーはありません。");
+  }
+  if (confirm("この端末に保存されたAPIキーを削除しますか？")) {
+    localStorage.removeItem("kunpujuku_gemini_key");
+    document.getElementById("api-key-input").value = "";
+    alert("APIキーを削除しました。");
+  }
 }
 
 function changeBook() {
@@ -71,7 +82,6 @@ function renderBook() {
   container.innerHTML = html;
 }
 
-// 外部ライブラリ不要の安全Markdown変換関数
 function formatMarkdown(text) {
   return text
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -120,7 +130,7 @@ function renderAiResponse(rawText, isCached) {
 }
 
 function selectLine(idx, forceRefresh) {
-  document.querySelectorAll(".poem-line").forEach(function(el) { el.classList.remove("active"); });
+  closeDrawers();
   document.getElementById("line-" + idx).classList.add("active");
   currentLineIndex = idx;
   const lines = bookData[currentBook];
@@ -128,7 +138,6 @@ function selectLine(idx, forceRefresh) {
   const context = lines.slice(Math.max(0, idx - 2), Math.min(lines.length, idx + 3)).join("\n");
   document.getElementById("drawer-title").innerText = currentBook + " - 第" + (idx + 1) + "行";
   document.getElementById("selected-quote").innerText = targetLine;
-  document.getElementById("vocab-drawer").style.display = "none";
   document.getElementById("ai-drawer").style.display = "flex";
 
   const proto = "https" + String.fromCharCode(58, 47, 47);
@@ -161,7 +170,7 @@ async function callGemini(promptText, cacheTarget) {
   const apiKey = localStorage.getItem("kunpujuku_gemini_key");
   const resDiv = document.getElementById("ai-response");
   if (!apiKey) {
-    resDiv.innerText = "⚠️ 上部の欄に「Gemini APIキー」を保存すると、ここにAIの解説が表示されます。";
+    resDiv.innerHTML = '⚠️ 上部の欄に「Gemini APIキー」を保存すると、ここにAIの解説が表示されます。<br><br><button class="btn btn-outline" onclick="openGuideDrawer()">🔑 APIキーの取得方法を見る</button>';
     return;
   }
   resDiv.innerText = "AIが原書を読み解いています...";
@@ -240,8 +249,14 @@ function openVocabDrawer() {
   document.getElementById("vocab-drawer").style.display = "flex";
 }
 
+function openGuideDrawer() {
+  closeDrawers();
+  document.getElementById("guide-drawer").style.display = "flex";
+}
+
 function closeDrawers() {
   document.getElementById("ai-drawer").style.display = "none";
   document.getElementById("vocab-drawer").style.display = "none";
+  document.getElementById("guide-drawer").style.display = "none";
   document.querySelectorAll(".poem-line").forEach(function(el) { el.classList.remove("active"); });
 }
