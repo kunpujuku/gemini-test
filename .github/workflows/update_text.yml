@@ -22,9 +22,11 @@ jobs:
           end_idx = text.find("*** END OF")
           if end_idx != -1:
               text = text[:end_idx]
-          m = list(re.finditer(r"(?m)^\s*BOOK\s+I\.?\s*$", text))
-          if m:
-              text = text[m[-1].start():]
+          first_line = text.find("Of Man\x27s first disobedience")
+          if first_line != -1:
+              book1_pos = text.rfind("BOOK I", 0, first_line)
+              if book1_pos != -1:
+                  text = text[book1_pos:]
           splits = re.split(r"(?m)^\s*(BOOK\s+[IVX]+)\.?\s*$", text)
           books = {}
           for i in range(1, len(splits), 2):
@@ -50,5 +52,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add paradise_lost_full.js
-          git commit -m "Split 12 books cleanly" || exit 0
+          git commit -m "Extract 12 books from Book I start" || exit 0
           git push
