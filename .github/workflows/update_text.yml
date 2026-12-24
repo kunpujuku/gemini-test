@@ -17,36 +17,31 @@ jobs:
           import urllib.request, re, json
           host = "www." + "gutenberg." + "org"
           path = "/cache/epub/26/pg26.txt"
-          url = "https://" + host + path
-          req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-          text = urllib.request.urlopen(req).read().decode("utf-8-sig")
-          start_idx = text.find("*** START OF THE PROJECT GUTENBERG EBOOK")
-          if start_idx != -1:
-              text = text[start_idx:]
-          end_idx = text.find("*** END OF THE PROJECT GUTENBERG EBOOK")
+          req = urllib.request.Request("https://" + host + path, headers={"User-Agent": "Mozilla/5.0"})
+          text = urllib.request.urlopen(req).read().decode("utf-8-sig").replace("\r\n", "\n")
+          end_idx = text.find("*** END OF")
           if end_idx != -1:
               text = text[:end_idx]
+          m = list(re.finditer(r"(?m)^\s*BOOK\s+I\.?\s*$", text))
+          if m:
+              text = text[m[-1].start():]
+          splits = re.split(r"(?m)^\s*(BOOK\s+[IVX]+)\.?\s*$", text)
           books = {}
-          splits = re.compile(r"^\s*(BOOK [IVX]+)\.?\s*$", re.MULTILINE).split(text)
           for i in range(1, len(splits), 2):
-              raw_title = splits[i].strip()
-              roman = raw_title.split()[1]
-              title = f"Book {roman}"
-              content = splits[i+1]
-              lines = [l.strip() for l in content.splitlines() if l.strip()]
-              poem, in_arg = [], False
-              for l in lines:
-                  if l.upper().startswith("THE ARGUMENT"):
-                      in_arg = True
+              title = "Book " + splits[i].strip().split()[1]
+              paras = [p.strip() for p in splits[i+1].strip().split("\n\n") if p.strip()]
+              poem, skip = [], False
+              for p in paras:
+                  if p.upper().startswith("THE ARGUMENT"):
+                      skip = True
                       continue
-                  if in_arg:
-                      if l.endswith(".") and len(l.split()) < 10:
-                          in_arg = False
+                  if skip:
+                      skip = False
                       continue
-                  if len(l.split()) >= 3:
-                      poem.append(l)
-              if len(poem) > 10:
-                  books[title] = poem
+                  for line in p.splitlines():
+                      if line.strip():
+                          poem.append(line.strip())
+              books[title] = poem
           with open("paradise_lost_full.js", "w", encoding="utf-8") as f:
               f.write("const FULL_PARADISE_LOST = " + json.dumps(books, ensure_ascii=False) + ";\n")
           '
@@ -55,5 +50,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add paradise_lost_full.js
-          git commit -m "Fix full 12 books data" || exit 0
+          git commit -m "Split 12 books cleanly" || exit 0
           git push
