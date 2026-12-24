@@ -109,7 +109,7 @@ async function callGemini(promptText) {
   try {
     const proto = "https" + String.fromCharCode(58, 47, 47);
     const apiHost = "generativelanguage" + String.fromCharCode(46) + "googleapis" + String.fromCharCode(46) + "com";
-    const endpoint = proto + apiHost + "/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey;
+    const endpoint = proto + apiHost + "/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" + apiKey;
     const payload = { contents: new Array({ parts: new Array({ text: promptText }) }) };
     const res = await fetch(endpoint, {
       method: "POST",
