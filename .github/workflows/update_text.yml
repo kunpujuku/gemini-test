@@ -22,19 +22,39 @@ jobs:
           end_idx = text.find("*** END OF")
           if end_idx != -1:
               text = text[:end_idx]
-          m_start = re.search(r"first\s+disobedience", text, re.IGNORECASE)
-          if m_start:
-              b1 = list(re.finditer(r"(?im)^\s*BOOK\s+(?:I|1)\b", text[:m_start.start()]))
-              if b1:
-                  text = text[b1[-1].start():]
-          splits = re.split(r"(?im)^\s*(BOOK\s+(?:[IVXLCDM]+|\d+))\b.*$", text)
+          anchors = [
+              ("Book I", r"Of Man.?s first disobedience"),
+              ("Book II", r"High on a throne of royal state"),
+              ("Book III", r"Hail, holy Light, offspring of Heaven"),
+              ("Book IV", r"O for that warning voice, which he who saw"),
+              ("Book V", r"Now Morn, her rosy steps in the eastern clime"),
+              ("Book VI", r"All night the dreadless Angel unpursued"),
+              ("Book VII", r"Descend from Heaven, Urania, by that name"),
+              ("Book VIII", r"The Angel ended, and in Adam.?s ear"),
+              ("Book IX", r"No more of talk where God or Angel guest"),
+              ("Book X", r"Meanwhile the heinous and despiteful act"),
+              ("Book XI", r"Thus they, in lowliest plight, repentant stood"),
+              ("Book XII", r"As one who, in his journey, bates at noon")
+          ]
+          positions = []
+          search_from = 0
+          for title, pat in anchors:
+              m = re.search(pat, text[search_from:], re.IGNORECASE)
+              if m:
+                  pos = search_from + m.start()
+                  positions.append((title, pos))
+                  search_from = pos + 100
           books = {}
-          for i in range(1, len(splits), 2):
-              num = splits[i].strip().split()[-1].upper()
-              title = "Book " + num
-              lines = [l.strip() for l in splits[i+1].splitlines() if l.strip()]
-              if len(lines) > 50:
-                  books[title] = lines
+          for idx, (title, start_pos) in enumerate(positions):
+              end_pos = positions[idx + 1][1] if idx + 1 < len(positions) else len(text)
+              chunk = text[start_pos:end_pos]
+              lines = []
+              for l in chunk.splitlines():
+                  s = l.strip()
+                  if not s: continue
+                  if re.match(r"^(BOOK|THE ARGUMENT)\b", s, re.IGNORECASE): break
+                  lines.append(s)
+              books[title] = lines
           with open("paradise_lost_full.js", "w", encoding="utf-8") as f:
               f.write("const FULL_PARADISE_LOST = " + json.dumps(books, ensure_ascii=False) + ";\n")
           '
@@ -43,5 +63,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
           git add paradise_lost_full.js
-          git commit -m "Fix case-insensitive Book split" || exit 0
+          git commit -m "Split 12 books by opening lines" || exit 0
           git push
