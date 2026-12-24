@@ -13,11 +13,13 @@
   .toolbar { background: #ebe5d8; padding: 10px 16px; border-bottom: 1px solid var(--border); font-family: sans-serif; font-size: 0.85rem; }
   .toolbar-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
   .toolbar-row:last-child { margin-bottom: 0; }
-  input[type="password"], select { padding: 7px 10px; border: 1px solid #bbb; border-radius: 5px; font-size: 0.85rem; background: #fff; flex: 1; }
+  input[type="password"], select { padding: 7px 10px; border: 1px solid #bbb; border-radius: 5px; font-size: 0.85rem; background: #fff; flex: 1; min-width: 140px; }
   .btn { display: inline-flex; align-items: center; justify-content: center; padding: 7px 12px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.82rem; font-weight: bold; color: #fff; background: var(--accent); text-decoration: none; line-height: 1.2; }
   .btn-sub { background: #5c544b; }
   .btn-gold { background: var(--gold); }
   .btn-bsky { background: #0085ff; }
+  .btn-danger { background: #a8423f; }
+  .btn-outline { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
   main { max-width: 680px; margin: 0 auto; padding: 18px 14px; }
   .book-title { font-size: 1.35rem; text-align: center; border-bottom: 1px solid var(--gold); padding-bottom: 8px; margin-bottom: 20px; }
   .poem-line { display: flex; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
@@ -25,7 +27,7 @@
   .poem-line.bookmarked { border-left: 4px solid var(--gold); background-color: #f0e9d8; }
   .line-num { width: 38px; flex-shrink: 0; color: #8c8275; font-size: 0.78rem; font-family: sans-serif; padding-top: 4px; }
   .line-text { font-size: 1.05rem; }
-  .drawer { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 3px solid var(--accent); box-shadow: 0 -4px 20px rgba(0,0,0,0.2); max-height: 78vh; display: none; flex-direction: column; z-index: 200; font-family: sans-serif; }
+  .drawer { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 3px solid var(--accent); box-shadow: 0 -4px 20px rgba(0,0,0,0.2); max-height: 82vh; display: none; flex-direction: column; z-index: 200; font-family: sans-serif; }
   .drawer-header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: #f2f4f8; border-bottom: 1px solid #ddd; }
   .drawer-header span { font-weight: bold; font-size: 0.9rem; color: var(--accent); }
   .close-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #555; }
@@ -42,6 +44,10 @@
   .vocab-item-head { font-weight: bold; color: var(--accent); font-size: 0.85rem; margin-bottom: 4px; }
   .vocab-item-quote { font-family: "Georgia", serif; font-style: italic; font-size: 0.9rem; margin-bottom: 6px; }
   .vocab-item-note { font-size: 0.85rem; white-space: pre-wrap; color: #333; }
+  .guide-box { background: #f9f7f2; border: 1px solid #e0dcd3; border-radius: 6px; padding: 12px; margin-bottom: 12px; }
+  .guide-box h4 { margin: 0 0 6px; color: var(--accent); font-size: 0.95rem; }
+  .guide-box ol, .guide-box ul { margin: 0; padding-left: 1.3em; font-size: 0.88rem; }
+  .guide-box li { margin-bottom: 5px; }
 </style>
 </head>
 <body>
@@ -52,17 +58,21 @@
 <div class="toolbar">
   <div class="toolbar-row">
     <input type="password" id="api-key-input" placeholder="Gemini APIキー (AIzaSy...)">
-    <button class="btn" onclick="saveApiKey()">キー保存</button>
+    <button class="btn" onclick="saveApiKey()">保存</button>
+    <button class="btn btn-danger" onclick="clearApiKey()">削除</button>
   </div>
   <div class="toolbar-row">
     <select id="book-select" onchange="changeBook()"></select>
   </div>
   <div class="toolbar-row">
     <button class="btn btn-gold" onclick="jumpToBookmark()">🔖 しおりへ移動</button>
-    <button class="btn btn-sub" onclick="openVocabDrawer()">📒 学習ノート一覧 (<span id="vocab-count">0</span>)</button>
+    <button class="btn btn-sub" onclick="openVocabDrawer()">📒 学習ノート (<span id="vocab-count">0</span>)</button>
+    <button class="btn btn-outline" onclick="openGuideDrawer()">🔑 APIキー取得・安全ガイド</button>
   </div>
 </div>
 <main id="reader-container"></main>
+
+<!-- AI精読ドロワー -->
 <div id="ai-drawer" class="drawer">
   <div class="drawer-header">
     <span id="drawer-title">AI 精読ガイド</span>
@@ -82,6 +92,8 @@
     </div>
   </div>
 </div>
+
+<!-- 学習ノートドロワー -->
 <div id="vocab-drawer" class="drawer">
   <div class="drawer-header">
     <span>📒 薫風塾 学習ノート・単語帳</span>
@@ -89,7 +101,35 @@
   </div>
   <div class="drawer-body" id="vocab-list"></div>
 </div>
+
+<!-- APIキー取得・安全ガイドドロワー -->
+<div id="guide-drawer" class="drawer">
+  <div class="drawer-header">
+    <span>🔑 Gemini APIキーの取得・安全管理ガイド</span>
+    <button class="close-btn" onclick="closeDrawers()">×</button>
+  </div>
+  <div class="drawer-body">
+    <div class="guide-box">
+      <h4>1. 無料APIキーの取得手順（約1分）</h4>
+      <ol>
+        <li>Googleアカウントを用意し、<strong>Google AI Studio</strong>（google.com）にアクセスします。</li>
+        <li>画面の「<strong>Get API key</strong>」→「<strong>Create API key</strong>」をタップします。</li>
+        <li>発行された <code>AIzaSy...</code> から始まる文字列をコピーします。</li>
+        <li>本アプリ上部の入力欄に貼り付け、「<strong>保存</strong>」を押すと準備完了です。</li>
+      </ol>
+    </div>
+    <div class="guide-box">
+      <h4>2. セキュリティと安全性について</h4>
+      <ul>
+        <li><strong>外部サーバーへの送信なし：</strong>入力したAPIキーは、あなたのスマホ・PCのブラウザ内（localStorage）にのみ保存されます。薫風塾や第三者にキーが送信・公開されることはありません。</li>
+        <li><strong>直接暗号化通信：</strong>解説の生成時は、お使いの端末からGoogle公式サーバーへ直接HTTPS通信を行います。</li>
+        <li><strong>共用端末での注意：</strong>ネットカフェや家族と共有するPCでキーを保存した場合は、利用後に上部の「<strong>削除</strong>」ボタンを押してキーを消去してください。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
 <script src="paradise_lost_full.js?v=5" onerror="console.log('fallback')"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
